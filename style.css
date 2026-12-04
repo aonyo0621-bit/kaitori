@@ -1,0 +1,976 @@
+/* 買取価格比較 — 濃紺のヘッダー＋白いカード。最高値は緑、値上がりは赤・値下がりは青。 */
+:root {
+  --bg: #eef1f6; --card: #ffffff; --card2: #f7f9fc; --text: #0f172a; --muted: #64748b; --line: #e2e8f0;
+  --head: #0b1220; --head2: #16213a; --headtext: #e5ecf6; --headmuted: #93a4bf;
+  --accent: #4f46e5; --accent-soft: #eef2ff;
+  --best: #059669; --best-bg: #ecfdf5; --best-line: #a7f3d0;
+  --up: #dc2626; --down: #2563eb; --warn: #b45309; --warn-bg: #fffbeb; --err: #dc2626;
+  --sig-go: #0e7490; --sig-mid: #a16207; --sig-mid-lamp: #eab308; --sig-stop: #dc2626;
+  --chip: #f1f5f9; --shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 4px 16px rgba(15, 23, 42, .06);
+  --radius: 14px;
+  /* 数字の見やすさ（2026-11-29 本人「私は目が悪いので、数字をもっと見やすい形にしてほしい。いまだと、５と６を見間違えたり、６と８を見間違えたりと、
+     見間違えでいろいろミスをしている。」）:
+     字体 --num = 見やすい字体（新）の --num-new。端末の設定「前の字体」（<html data-nf="old">。skin-init.js）の時は --num-old（2026-11-28 までの字体）。
+     0 は普通の丸（点・斜線なし。2026-10-02 本人「0 が 8 に見える」）。取引所の見た目は skin-board.css で両方を置き換える。
+     大きさ --nz = 数字の大きさの倍率（標準 1・大きく 1.15・特大 1.3。<html data-nz="l|xl">）。数字の font-size は calc(Npx * var(--nz))。
+     太さ --nwb = 数字の太さ（見やすい字体は 500、前の字体は 600）。2026-11-29 の測り（字体の測りの sim.npz・120 通り）で、BIZ UDPGothic は 400 が 700 より
+     見分けやすく（91% の条件・区別のしやすさ 1.14 倍）、M PLUS 1p は 500 が 700 より（93%・1.17 倍）。BIZ UDPGothic は 400・700 しか無く 600 以上は 700 で、
+     M PLUS 1p の 600 は 700 で描かれるので、500 と書く（BIZ UDPGothic は 400・M PLUS 1p は 500 の字形）。強さは大きさと色で出す（800 は 6・8・9 の穴がつぶれる）。濃さは地との差 7:1 が目安（--numdim・--*-num。薄い色・不透明度で弱めない）。
+     見やすい字体は、数字 0〜9 の 10 字だけを Google Fonts から読む（index.html の text=0123456789。和文・カンマ・¥・英字は後ろの字体のまま）。
+     いつもの = BIZ UDPGothic（2026-11-29 の測りで、見分けにくい組の似ている度合いが一番小さい。太さは 400・700 だけ＝500 は 400、600 は 700 で描く）。
+     行の高さ --nlh: 数字の font の一括指定は font-size/var(--nlh) と書く（line-height: normal のままだと、取引所の M PLUS 1p で行が伸びる。13px で 15→19px） */
+  --num-old: "Inter", "Noto Sans JP", system-ui, sans-serif;
+  --num-new: "BIZ UDPGothic", "Inter", "Noto Sans JP", system-ui, sans-serif;
+  --num: var(--num-new);
+  --nz: 1;
+  --nlh: 1.2;
+  --nwb: 500;
+  --numdim: #334155; --best-num: #065f46; --up-num: #991b1b; --down-num: #1e40af; --err-num: #991b1b; --warn-num: #92400e;
+}
+html[data-nf="old"] { --num: var(--num-old); --nwb: 600; }
+html[data-nz="l"] { --nz: 1.15; }
+html[data-nz="xl"] { --nz: 1.3; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0a0f1a; --card: #121a2b; --card2: #0f1726; --text: #e5ecf6; --muted: #8fa0ba; --line: #22304a;
+    --head: #060a13; --head2: #0e1628;
+    --accent: #818cf8; --accent-soft: #1e1b4b;
+    --best: #34d399; --best-bg: #062a1f; --best-line: #065f46;
+    --up: #f87171; --down: #60a5fa; --warn: #fbbf24; --warn-bg: #2a1f05; --err: #f87171;
+    --sig-go: #22d3ee; --sig-mid: #facc15; --sig-mid-lamp: #facc15; --sig-stop: #f87171;
+    --chip: #1a2438; --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 20px rgba(0, 0, 0, .35);
+    --numdim: #cbd5e1; --best-num: #34d399; --up-num: #fca5a5; --down-num: #93c5fd; --err-num: #fca5a5; --warn-num: #fbbf24;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+/* 見えないが読み上げには伝わる欄（トーストの読み上げ用 #live） */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.55 "Noto Sans JP", system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", sans-serif;
+  font-variant-numeric: tabular-nums; }  /* 数字の幅をそろえる（表・一覧の桁がそろう。2026-11-29） */
+button { font: inherit; }
+.muted { color: var(--muted); font-size: 13px; }
+.err { color: var(--err); }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; margin-right: 6px; vertical-align: middle; }
+
+/* ---- ヘッダー ---- */
+.top { position: sticky; top: 0; z-index: 10; background: linear-gradient(135deg, var(--head), var(--head2));
+  color: var(--headtext); padding: 10px 16px 0; box-shadow: 0 6px 24px rgba(2, 6, 23, .25); }
+/* 頭の行: ロゴとボタンが 1 行に入らない時は、ボタンの組を次の行（右寄せ）へ送る（2026-11-29。「数字」のボタンを足して、取引所の見た目の
+   422〜480px と 320px・個数 3 桁で売り先計算のボタンが画面の外へ押し出されていた。幅の区切りで詰めるだけでは、個数の桁と数字の大きさの組で漏れる） */
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.logo { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; font: 800 17px var(--num);
+  color: #0b1220; background: linear-gradient(135deg, #34d399, #22d3ee); }
+.logo.big { width: 52px; height: 52px; font-size: 28px; border-radius: 14px; margin: 0 auto 6px; }
+h1 { font-size: 17px; margin: 0; letter-spacing: .04em; font-weight: 700; }
+.barright { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; margin-left: auto; }
+.updated { font-size: calc(13px * var(--nz)); color: var(--headmuted); white-space: nowrap; letter-spacing: .02em; }
+.cartbtn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgba(255, 255, 255, .18);
+  background: rgba(255, 255, 255, .08); color: var(--headtext); border-radius: 999px; padding: 5px 12px; cursor: pointer;
+  font-size: 13px; white-space: nowrap; }
+.cartbtn:hover { background: rgba(255, 255, 255, .16); }
+.cartbtn b { background: #34d399; color: #062a1f; border-radius: 999px; padding: 0 7px; font: var(--nwb) calc(14px * var(--nz))/var(--nlh) var(--num); }
+.controls { display: grid; gap: 8px; margin-top: 10px; }
+.search { display: flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, .08);
+  border: 1px solid rgba(255, 255, 255, .14); border-radius: 12px; padding: 0 12px; }
+.search:focus-within { border-color: #34d399; background: rgba(255, 255, 255, .12); }
+.search span { color: var(--headmuted); font-size: 18px; }
+.search input { flex: 1; min-width: 0; border: 0; background: none; color: var(--headtext); font: inherit; padding: 9px 0; outline: none; }
+.search input::placeholder { color: var(--headmuted); }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.top select, .top .ghost { font-size: 13px; padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .16);
+  background: rgba(255, 255, 255, .06); color: var(--headtext); cursor: pointer; }
+.top select option { color: #0f172a; }
+.top .ghost b { font: var(--nwb) calc(14px * var(--nz))/var(--nlh) var(--num); color: #34d399; margin-left: 2px; }
+.chk { font-size: 13px; display: inline-flex; gap: 5px; align-items: center; color: var(--headmuted); cursor: pointer; }
+.seg { display: inline-flex; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .16); border-radius: 10px; padding: 2px; }
+.seg button { border: 0; background: none; color: var(--headmuted); font-size: 13px; padding: 4px 12px; border-radius: 8px; cursor: pointer; }
+.seg button[aria-pressed=true] { background: #fff; color: #0b1220; font-weight: 600; }
+.cats { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 10px -16px 0; padding: 0 16px; }
+.cats::-webkit-scrollbar { display: none; }
+.cats button { flex: none; border: 0; background: none; color: var(--headmuted); font-size: 14px; padding: 8px 12px 10px;
+  cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; }
+.cats button span { font: var(--nwb) calc(14px * var(--nz))/var(--nlh) var(--num); margin-left: 6px; letter-spacing: .02em; }  /* 件数（薄くしない。2026-11-29） */
+.cats button:hover { color: var(--headtext); }
+.cats button[aria-pressed=true] { color: #fff; border-bottom-color: #34d399; font-weight: 600; }
+
+main { max-width: 1280px; margin: 0 auto; padding: 14px 16px 48px; }
+
+/* ---- パスワード ---- */
+.gate { display: grid; place-items: center; min-height: 55vh; }
+.gate form { display: grid; gap: 10px; width: min(340px, 100%); text-align: center; background: var(--card);
+  padding: 28px 24px; border-radius: 18px; box-shadow: var(--shadow); }
+.gate input { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card2); color: var(--text); }
+.gate button { padding: 10px; border-radius: 10px; border: 0; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+.gate .gatenote { margin: 0; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }  /* パスワードを覚えられない端末の案内（小さく） */
+
+/* ---- 要約（KPI） ---- */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(140px * var(--nz)), 1fr)); gap: 10px; margin-bottom: 12px; }  /* 箱の下限も数字の大きさで広げる（140px のままだと取引所の 1000〜1040px の特大で「▼ 1,407」が ▼ と数の間で折れた。2026-11-29） */
+.kpi { background: var(--card); border-radius: 12px; padding: 10px 14px; box-shadow: var(--shadow); display: grid; gap: 2px; }
+.kpi span { font-size: 12px; color: var(--muted); }
+.kpi b { font: var(--nwb) calc(20px * var(--nz))/var(--nlh) var(--num); letter-spacing: .01em; }
+.kpi b small { font-size: calc(14px * var(--nz)); color: var(--numdim); font-weight: 500; }
+.kpi .up { color: var(--up-num); } .kpi .down { color: var(--down-num); }
+.kpi.warn b { color: var(--warn); }
+@media (max-width: 640px) {  /* スマホ: 要約は横 1 列（横にスクロール）にして縦を取らない */
+  .kpis { display: flex; overflow-x: auto; scrollbar-width: none; gap: 8px; margin: 0 -16px 10px; padding: 2px 16px 4px; }
+  .kpis::-webkit-scrollbar { display: none; }
+  .kpi { flex: none; padding: 7px 12px; min-width: 104px; }
+  .kpi span { font-size: 11px; }
+  .kpi b { font-size: calc(18px * var(--nz)); }
+}
+@media (max-width: 999px) { .top { position: relative; } }  /* スマホはヘッダーを固定しない（商品を広く見せる） */
+
+/* ---- 取得状況・店の選択 ---- */
+.shops, .shoppick { background: var(--card); border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; box-shadow: var(--shadow); }
+.shops summary { cursor: pointer; font-size: 14px; font-weight: 600; }
+.shops ul { list-style: none; padding: 0; margin: 8px 0 2px; display: grid; gap: 6px 24px;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); font-size: 13px; }
+.shops li { display: flex; align-items: center; gap: 6px; }
+.shops li a { color: var(--text); text-decoration: none; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag { font-size: 11.5px; border-radius: 6px; padding: 1px 7px; white-space: nowrap; font-weight: 600; }
+.tag.ok { background: var(--best-bg); color: var(--best); }
+.tag.closed { background: var(--chip); color: var(--muted); }
+.tag.warn { background: var(--warn-bg); color: var(--warn); }
+.tag.err { background: var(--warn-bg); color: var(--err); }
+.pickhead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.pickhead button, .linkbtn { border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 13px; padding: 2px 6px; }
+.pickgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 14px; font-size: 13.5px; }
+.pickgrid label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+.pickgrid input { accent-color: var(--accent); }
+.summary { margin: 4px 2px 10px; font-size: 13px; color: var(--muted); }
+.summary b { font: var(--nwb) calc(16px * var(--nz))/var(--nlh) var(--num); color: var(--text); }
+
+/* ---- ランキング表示 ---- */
+/* 列は minmax(0, 1fr): 中身の最小幅（長い型番・店名・値動きの印の並び）で列が広がり、スマホで横スクロールが出ないように（2026-09-27 多角チェック1） */
+.list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+.prod { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 16px;
+  display: grid; gap: 10px 20px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1000px) {
+  .prod { grid-template-columns: minmax(260px, 1.1fr) 190px minmax(420px, 2fr); align-items: start; }
+  .prod .chart { grid-column: 1 / -1; }
+}
+.p-title .name { font-weight: 700; font-size: 15px; line-height: 1.45; cursor: pointer; overflow-wrap: anywhere; }
+.p-title .name:hover { color: var(--accent); }
+.p-meta { font-size: calc(14px * var(--nz)); color: var(--numdim); margin-top: 2px; overflow-wrap: anywhere; font-family: var(--num); letter-spacing: .02em; }
+.p-acts { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.p-acts button { border: 1px solid var(--line); background: var(--card2); color: var(--text); border-radius: 8px;
+  font-size: 12.5px; padding: 3px 10px; cursor: pointer; }
+.p-acts button:hover { border-color: var(--accent); color: var(--accent); }
+.p-acts button.add { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); background: var(--accent-soft); font-weight: 600; }
+button.fav { color: var(--muted); }
+button.fav.on { color: #f59e0b !important; }
+/* 最高値の欄は幅の封じ込め（container）にして、大きな最高値の数字を欄の幅に収める（2026-11-29）。上限 = 100cqi ÷（字数 --len × 1 字の幅 .72 字）。
+   --len は skin.js の skinAfter が「¥40,930,159」などの字数を入れる（無ければ 10 字として数える）。8 桁の額でも欄からはみ出さず、6 桁の額は大きいまま */
+.p-best { display: grid; align-content: start; gap: 1px; padding: 10px 12px; border-radius: 12px; container-type: inline-size;
+  background: var(--best-bg); border: 1px solid var(--best-line); }
+.p-best .lbl { font-size: 11px; color: var(--best); font-weight: 700; letter-spacing: .08em; }
+.p-best .amt { font: var(--nwb) calc(26px * var(--nz))/1.2 var(--num); font-size: min(calc(26px * var(--nz)), calc(100cqi / (var(--len, 10) * .72))); color: var(--best-num); letter-spacing: .01em; white-space: nowrap; }
+.p-best .bshop { font-size: 13px; font-weight: 600; display: flex; align-items: center; min-width: 0; overflow-wrap: anywhere; }
+.p-best .lead { font-size: calc(14px * var(--nz)); color: var(--numdim); font-family: var(--num); letter-spacing: .02em; }
+@media (max-width: 999px) {
+  .p-best { grid-template-columns: auto 1fr; align-items: baseline; column-gap: 10px; }
+  .p-best .lbl { grid-column: 1 / -1; }
+  .p-best .bshop { grid-column: 2; grid-row: 2; justify-self: end; }
+  .p-best .lead { grid-column: 1 / -1; }
+  /* 数字を大きくした時は、店名を最高値の下の行へ（横に並べると店名が 1〜2 字ずつ折り返す） */
+  html[data-nz] .p-best .bshop { grid-column: 1 / -1; grid-row: auto; justify-self: start; }
+  /* 欄が狭い時（320〜360px の画面）も店名を下の行へ。見やすい字体は数字の幅が広く、7〜8 桁の最高値の横では店名が「買取／当番」と割れた（2026-11-29）。
+     欄の幅は .p-best の幅の封じ込め（中身の幅。360px の画面で 270px） */
+  @container (max-width: 270px) { .p-best .bshop { grid-column: 1 / -1; grid-row: auto; justify-self: start; } }
+}
+.p-rank ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; grid-template-columns: 1fr; }
+@media (min-width: 1000px) { .p-rank ol { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px; } }
+/* 価格・差・値動き・印が 1 行に入らない時は折り返す（店名は幅 0 から伸びるので、店名のせいでは折り返さない）。
+   折り返した印は右に寄せて、価格・差の下に並べる（2026-09-27 多角チェック2） */
+.p-rank li a { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0; row-gap: 2px; text-decoration: none; color: var(--text);
+  padding: 5px 8px; border-radius: 8px; font-size: 13px; background: var(--card2); }
+.p-rank li a:hover { background: var(--chip); }
+.p-rank .rk { font: var(--nwb) calc(13px * var(--nz))/var(--nlh) var(--num); color: var(--numdim); width: calc(18px * var(--nz)); flex: none; }
+.p-rank li.first .rk { color: var(--best); }
+/* 店名が消えるほど詰まる時は、後ろの印を次の行へ回す。残す幅は 4.5 文字分か店名の幅の短いほう（app.js の rankChip が
+   style で店ごとに指定。短い店名（ルデヤ・4 文字の店）で 1 行に入るのに印が次の行へ回っていた。2026-09-27 多角チェック2） */
+.p-rank .sn { flex: 1 1 0; min-width: 4.5em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.p-rank .pr { font: var(--nwb) calc(16px * var(--nz))/var(--nlh) var(--num); margin-left: 8px; letter-spacing: .01em; white-space: nowrap; }
+.p-rank .df { font: 500 calc(14px * var(--nz))/var(--nlh) var(--num); color: var(--numdim); margin-left: 6px; min-width: calc(52px * var(--nz)); text-align: right; letter-spacing: .02em; white-space: nowrap; }
+.chg { font: var(--nwb) calc(14px * var(--nz))/var(--nlh) var(--num); margin-left: 6px; white-space: nowrap; letter-spacing: .02em; }
+.chg.up { color: var(--up-num); } .chg.down { color: var(--down-num); }
+.morebtn { margin-top: 6px; border: 0; background: none; color: var(--accent); font-size: 12.5px; cursor: pointer; padding: 2px 0; }
+.chart { margin-top: 4px; padding: 10px 12px; background: var(--card2); border-radius: 12px; color: var(--text); }
+/* 推移グラフ（app.js の drawChart。絵の幅 = 欄の中身の幅で 1 単位 1px）。触っても縦のスクロールは止めない（横になぞると時点が動く） */
+.chart svg { width: 100%; height: auto; display: block; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+.chart .chax { font: 500 calc(13px * var(--nz)) var(--num); fill: var(--numdim); letter-spacing: .02em; }  /* 目盛りの字（濃く。2026-11-29 に不透明度 .55 をやめた） */
+.chart .chgrid { stroke: currentColor; stroke-opacity: .12; }
+.chart .chtick { stroke: var(--numdim); stroke-opacity: .55; stroke-width: 1; }
+.chart .chnorec { stroke-opacity: .5; stroke-dasharray: 1 5; stroke-linecap: round; }  /* 記録なし（その店の最初の記録より前） */
+.chart .chcurl { stroke: var(--text); stroke-opacity: .6; stroke-width: 1.5; }
+.chart .chdot { stroke: var(--card2); stroke-width: 2; }
+.chplot { border-radius: 8px; }
+.chplot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* 推移グラフの読み出しの欄（2026-11-29 本人の依頼 1）。時点を動かしても高さが変わらないよう、店の行は 1 行（長い店名は … で切る）。
+   時刻・差・損益分岐は … で切らず（設計「320px で切れない」）、折り返す幅では 2 行分の高さを取る */
+.chread { display: grid; gap: 4px; margin-bottom: 6px; min-width: 0; }
+.chhead { display: flex; align-items: center; gap: 8px; min-width: 0; container-type: inline-size; }
+.chstep { flex: none; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--text);
+  font-size: 16px; line-height: 1; cursor: pointer; padding: 0; }
+.chstep:hover { border-color: var(--accent); color: var(--accent); }
+.chstep[aria-disabled="true"] { opacity: .35; cursor: default; border-color: var(--line); color: var(--text); }
+/* 時刻の字は、320px の特大だけ「12/28（水）」が ◀ ▶ の間に入る大きさまで下げる（◀ ▶ 2 × 44px と間 2 × 8px ＝ 104px。日付は約 6.6 字分）。
+   日付が 1 行に入るので、折り返しは「12/28（水）」と「23:59」の間になる（「（」の前で折れて 3 行にならない） */
+.chwhen { flex: 1 1 auto; min-width: 0; text-align: center; font: var(--nwb) calc(16px * var(--nz))/var(--nlh) var(--num); font-size: min(calc(16px * var(--nz)), calc((100cqi - 104px) / 6.9)); letter-spacing: .02em; }
+/* スマホの幅は、時刻が 2 行に折れてもよいように 2 行分の高さを取っておく（「11/26（木）」「14:00」。時刻の長さで欄の高さが変わらない・… で切らない） */
+@media (max-width: 480px) { .chwhen { min-height: calc(2em * var(--nlh)); display: grid; align-content: center; } .chwhen small { margin-left: 0; } }
+.chwhen .nw { white-space: nowrap; display: inline-block; }   /* 「今（最新の取得 11/29 3:25）」の日付と時刻の間で折らない（2026-11-29 メイン）。inline-block＝Safari（WebKit）は空白の後ろの nowrap の字の前で折らず、390px の取引所の見た目で欄からはみ出した（.chsub .nw と同じ） */
+.chwhen small { font-size: .8em; font-weight: 500; line-height: 1; color: var(--numdim); }   /* 「今（最新の取得 11/29 17:12）」。全角の「（」が間を取るので余白は付けない。行の高さ 1＝小さい字の箱が親の行より高くならない（1.2 のままだと字の大きさごとの端数の丸めで 1 行が 1px ほど高くなり、2 行でも欄が高くなった） */
+.chtop { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; min-width: 0; }
+.chlbl { font-size: 13px; font-weight: 700; color: var(--numdim); white-space: nowrap; }
+/* 額の字は、「最高値」とこの推移の一番長い額が 1 行に入る大きさで頭打ち（--chvmax は app.js の drawChart が欄の幅と額の字数から数えて入れる）。
+   320px の大きく・特大で「¥20,000,000」だけが次の行へ落ち、時点で欄の高さが 20px 変わっていた（2026-11-29 の試験。「¥41,000,000」は入る＝字ごとに幅が違う） */
+.chv { font: var(--nwb) calc(22px * var(--nz))/1.25 var(--num); font-size: min(calc(22px * var(--nz)), var(--chvmax, 99px)); color: var(--best-num); letter-spacing: .01em; white-space: nowrap; }
+.chv.none { font-size: calc(16px * var(--nz)); color: var(--numdim); }
+.chshop { flex: 1 1 100%; min-width: 0; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 600px) { .chshop { flex-basis: 0; } }  /* 広い画面は最高値の右に（入りきらない店名は … で切る） */
+.chsub { display: grid; gap: 1px; font: 500 calc(14px * var(--nz))/var(--nlh) var(--num); letter-spacing: .02em; color: var(--text); min-width: 0; container-type: inline-size; }
+/* 差・損益分岐の行: 「前の変化点から」と「▲ ¥1,200 上がった」の間でだけ折り返す（数の側は 1 行＝ app.js の .nw）。数の側は 8 桁で約 14 字分なので、
+   320px の特大だけ欄に入る大きさまで下げる（7.1cqi）。1 行に入らない幅（差の行は約 21 字分・損益分岐の行は約 28 字分より狭い）では、どの時点でも 2 行分の高さを取る（時点で欄の高さが変わらない） */
+.chsub > span { font-size: min(1em, 7.1cqi); }
+@container (max-width: 21em) { .chsub > .chdiff { min-height: calc(2em * var(--nlh)); } }
+@container (max-width: 28em) { .chsub > .chbe { min-height: calc(2em * var(--nlh)); } }   /* 損益分岐の行は線の額も入り長い（8 桁で約 28 字分） */
+/* inline-block: Safari（WebKit）は、空白の後ろの nowrap の字の前で折り返さず、欄からはみ出した（2026-11-29 の試験。Chromium は次の行へ送る） */
+.chsub .nw { white-space: nowrap; display: inline-block; }
+/* 読み出しの最高値は、今も価格を出している店の中の最高値（載らなくなった店の線は無い）。そのことを最高値のすぐ下に 1 行（13px 以上・薄くしない） */
+.chnote { margin: 0; font-size: calc(13px * var(--nz)); line-height: 1.4; color: var(--text); }
+.chdiff.up { color: var(--up-num); } .chdiff.down { color: var(--down-num); }
+.chbe.plus { color: var(--best-num); } .chbe.minus { color: var(--err-num); font-weight: var(--nwb); }
+.chlist { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 2px 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16em), 1fr)); min-width: 0; }
+/* 店の行: 点・店名・印・価格。狭い時（320px・特大）は、店名を 3.5 字分残し、印の列を先に縮める（欄を広げない＝はみ出さない。印の全文は title） */
+.chlist li { display: grid; grid-template-columns: auto minmax(3.5em, 1fr) minmax(0, auto) auto; align-items: center; column-gap: 4px; padding: 3px 6px; border-radius: 6px; font-size: 14px; min-width: 0; }
+.chlist li.chbest { background: var(--best-bg); box-shadow: inset 3px 0 0 var(--best); }
+.chlist .chn { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.chlist .chmks { display: inline-flex; gap: 2px; min-width: 0; overflow: hidden; }
+.chlist .chmk { font: 600 11px "Noto Sans JP", sans-serif; color: var(--warn); border: 1px solid currentColor; border-radius: 4px; padding: 0 3px; white-space: nowrap; }
+.chlist .chp { font: var(--nwb) calc(15px * var(--nz))/var(--nlh) var(--num); letter-spacing: .02em; white-space: nowrap; text-align: right; }
+.chlist .chp.none { font-weight: 500; font-size: calc(13px * var(--nz)); color: var(--numdim); }
+.chlist li.aside .chp { color: var(--numdim); }
+.chmore { justify-self: start; min-height: 40px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: calc(13px * var(--nz)); color: var(--numdim); margin-top: 4px; font-family: var(--num); letter-spacing: .02em; }
+.more { display: block; margin: 16px auto 0; padding: 10px 28px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--card); color: var(--text); cursor: pointer; box-shadow: var(--shadow); }
+.foot { text-align: center; margin: 28px 0 0; }
+.foot .linkbtn { color: var(--muted); font-size: 12px; text-decoration: underline; text-underline-offset: 2px; }
+
+/* ---- 店別の表（PC） ---- */
+.tablewrap { overflow: auto; max-height: calc(100vh - var(--hdr, 170px) - 60px); border-radius: var(--radius);
+  background: var(--card); box-shadow: var(--shadow); }
+.ptable { border-collapse: separate; border-spacing: 0; width: 100%; font: calc(14px * var(--nz))/var(--nlh) var(--num); letter-spacing: .02em; }
+.ptable th, .ptable td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; vertical-align: top; }
+.ptable thead th { position: sticky; top: 0; z-index: 2; background: var(--card); color: var(--muted); font: 600 11.5px "Noto Sans JP", sans-serif;
+  border-bottom: 2px solid var(--line); vertical-align: bottom; }
+.ptable th.shop { cursor: pointer; white-space: normal; min-width: 70px; max-width: 86px; line-height: 1.3; text-align: center; }
+.ptable th.shop .bar { display: block; height: 3px; border-radius: 3px; margin: 0 auto 5px; width: 26px; }
+.ptable th.shop:hover, .ptable th.sorted { color: var(--accent); }
+.ptable .pname { text-align: left; white-space: normal; overflow-wrap: anywhere; min-width: 260px; max-width: 380px; position: sticky; left: 0; background: var(--card); z-index: 1;
+  font-family: "Noto Sans JP", sans-serif; box-shadow: 1px 0 0 var(--line); }
+.ptable thead .pname { z-index: 3; }
+.ptable .pname .name { font-weight: 600; font-size: 13.5px; cursor: pointer; }
+.ptable .pname .name:hover { color: var(--accent); }
+.ptable .meta { font-size: calc(13px * var(--nz)); color: var(--numdim); }
+.ptable td.acts, .ptable th.acts { width: 58px; padding: 7px 4px 7px 10px; text-align: left; }
+.ptable button.add, .ptable button.fav { border: 1px solid var(--line); background: var(--card2); border-radius: 6px; width: 22px; height: 22px;
+  cursor: pointer; padding: 0; font-size: 12px; line-height: 1; margin-right: 3px; }
+.ptable button.add { color: var(--accent); }
+.ptable td.topv { color: var(--best-num); font-weight: var(--nwb); font-size: calc(16px * var(--nz)); }
+.ptable td.topv .meta { font-weight: 500; display: flex; align-items: center; justify-content: flex-end; }
+.ptable td.topv.aside { color: var(--warn-num); }  /* 別枠の価格だけの商品（カードの .p-best.storeonly と同じ色） */
+.ptable td.pname, .ptable td.acts, .ptable td.topv { background: var(--card); }
+.ptable td a { color: var(--text); text-decoration: none; }
+.ptable td a:hover { text-decoration: underline; }
+.ptable td.na { color: var(--line); text-align: center; }
+.ptable tbody tr:hover td { filter: brightness(.97); }
+.ptable .chg { display: block; margin: 0; }
+.ptable .chartrow td { text-align: left; background: var(--card2); }
+.ptable .chartrow .chart { max-width: 960px; background: var(--card); }
+
+/* ---- 売り先計算（カート） ---- */
+.panel { position: fixed; inset: 0; z-index: 20; background: var(--bg); overflow: auto; padding: 0 16px 40px; }
+.noscroll { overflow: hidden; }
+.panelhead { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 0 10px; font-size: 17px; z-index: 1; background: var(--bg); }
+.panel .x { font-size: 26px; border: 0; background: none; color: var(--text); cursor: pointer; line-height: 1; }
+.pat { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.pat select, .pat input { font: inherit; font-size: 14px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--card); color: var(--text); min-width: 0; flex: 1 1 140px; }
+/* 在庫の表の並べ替え（cart.js の CART_SORTS。2026-10-31） */
+.cartsort { margin: 6px 0; font-size: 13px; }
+.cartsort select { font: inherit; font-size: 14px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--card); color: var(--text); min-width: 0; max-width: 100%; }
+/* 1 店で売る額の下限（cart.js の minRowHtml。2026-11-03）。届かない店のある案のタブの印・内訳の店の印（.storetag.minlow は既定の注意の色） */
+.cartmin select { font: inherit; font-size: 14px; padding: 5px 8px; margin-left: 6px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--card); color: var(--text); min-width: 0; max-width: 100%; }
+.cartmin .minhelp { font-size: 12px; line-height: 1.6; margin-top: 4px; }
+.tabs button small.minshort { color: var(--warn); font-weight: 700; }
+.pat button, .panel .row button { font-size: 13px; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--card); color: var(--text); cursor: pointer; }
+.pat #patSave { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.panel .row { color: var(--text); margin: 6px 0; font-size: 13.5px; }
+.panel .chk { color: var(--text); }
+table.inv { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; background: var(--card);
+  border-radius: 12px; margin-bottom: 10px; box-shadow: var(--shadow); overflow: hidden; }
+table.inv th, table.inv td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+table.inv th { font-size: 12px; color: var(--muted); font-weight: 600; }
+table.inv td.num { text-align: right; white-space: nowrap; font-family: var(--num); font-size: calc(15px * var(--nz)); letter-spacing: .02em; }
+.qty { white-space: nowrap; }
+.qty input { width: calc(54px * var(--nz)); font: var(--nwb) calc(16px * var(--nz))/var(--nlh) var(--num); padding: 4px; text-align: center; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--card2); color: var(--text); }
+.qty button, button.rm { border: 1px solid var(--line); background: var(--card2); color: var(--text); border-radius: 8px;
+  width: 28px; height: 28px; cursor: pointer; padding: 0; }
+.fees input { width: calc(92px * var(--nz)); font: calc(16px * var(--nz))/var(--nlh) var(--num); padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--card2); color: var(--text); }
+.fees summary { cursor: pointer; font-size: 14px; margin: 14px 0 6px; font-weight: 600; }
+.tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }  /* minmax(0,…): 合計が 8 桁（¥10,000,000 以上）だと 320・360px で売り先計算の中が横にずれていた（2026-09-29 再点検） */
+.tabs button { font-size: 12.5px; padding: 10px 6px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--card); color: var(--muted); cursor: pointer; line-height: 1.4; box-shadow: var(--shadow); }
+.tabs button b { font: var(--nwb) calc(18px * var(--nz))/var(--nlh) var(--num); color: var(--text); letter-spacing: .01em; white-space: nowrap; }
+/* 2026-11-29: 以前は 380px 以下で額を 14px・340px 以下で 13px に下げ、入らない額は数字の途中で折り返していた（見間違いのもと）。
+   今はスマホの幅（560px 以下）では案を縦に並べ、額を大きいまま 1 行に出す（4 つの案・店を選んで比べる時の 2 つも。.tabs.four などより後ろで勝つよう .panel を付ける） */
+@media (max-width: 560px) {
+  .panel .tabs, .panel .tabs.four, .panel .tabs.cmpmode { grid-template-columns: minmax(0, 1fr); }
+  .panel .tabs button { padding: 8px 12px; }
+}
+.tabs button[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent), var(--shadow); color: var(--accent); }
+/* 3 つの案の額の下の「何店・送料等」、手取りが一番多い案の印、2 つの案の差の説明（2026-10-01: 「商品ごとに最高値」より「店数を絞る」のほうが
+   高い理由が画面から分からなかった） */
+.tabs button small { display: block; margin-top: 2px; font-size: calc(13px * var(--nz)); font-weight: 500; line-height: 1.35; color: var(--numdim); overflow-wrap: anywhere; letter-spacing: .02em; }
+.besttag { display: inline-block; font-size: 10px; font-weight: 700; line-height: 1.5; color: var(--best); border: 1px solid currentColor;
+  border-radius: 999px; padding: 0 5px; white-space: nowrap; vertical-align: 1px; }
+.plannote { margin: 8px 0 2px; padding: 8px 10px; border-radius: 10px; border-left: 3px solid var(--best); background: var(--card2);
+  color: var(--text); font-size: 12.5px; line-height: 1.65; overflow-wrap: anywhere; }
+.plannote b { font-family: var(--num); }
+table.inv td.num .tie { font-size: calc(13px * var(--nz)); }
+.res { background: var(--card); border-radius: var(--radius); padding: 12px 14px; box-shadow: var(--shadow); container-type: inline-size; }
+.reshead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+/* 手取り見込み: 「手取り見込み」と額の間で折り返してよい（額の途中では折り返さない＝¥・数字・カンマの間は改行の規則で切れない）。
+   狭い画面の特大では、額を欄の幅に収める（11.5cqi = 欄の幅の 11.5%。「¥123,456,789」でも入る。2026-11-29） */
+.res .net { font: var(--nwb) calc(24px * var(--nz))/var(--nlh) var(--num); font-size: min(calc(24px * var(--nz)), 11.5cqi); color: var(--best-num); letter-spacing: .01em; }
+.shopblk { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; }
+.shoph { display: flex; justify-content: space-between; font-weight: var(--nwb); font-family: var(--num); font-size: calc(16px * var(--nz)); letter-spacing: .01em; }
+.shopblk ul { list-style: none; padding: 0; margin: 4px 0 0; font-size: 13px; }
+.shopblk li { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
+.shopblk li span { white-space: nowrap; font-family: var(--num); font-size: calc(15px * var(--nz)); letter-spacing: .02em; }
+.shopblk a, .res a { color: var(--text); }
+.warnbox { margin-top: 10px; background: var(--warn-bg); color: var(--warn); border-radius: 10px; padding: 8px 12px; font-size: 13px; }
+/* 売り時の目安（cart.js の sellHtml・sellSumHtml。2026-10-27）。在庫の表の商品名の下に印と短い説明（スマホでは title が見えないので数字も文で出す）。
+   印の色は信号（2026-10-28 ユーザー「売り先計算の色を信号機で表してほしい。良いのが青、ふつうは黄色系、悪いは赤。」）: 売り時＝青（青信号の青緑。
+   値下がりの青と分ける）・高値の手前／横ばい＝黄・下げ中／戻り始め＝赤（高値より 1 割以上安い）。印の頭に信号の灯の丸。件数の見出しも同じ色 */
+.sellrow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; margin-top: 3px; font-weight: 400; }
+.selltag { display: inline-block; font: 700 calc(12.5px * var(--nz))/1.6 "Noto Sans JP", sans-serif; color: var(--muted); background: color-mix(in srgb, currentColor 10%, transparent);
+  border: 1px solid currentColor; border-radius: 5px; padding: 0 5px; white-space: nowrap; }
+.selltag::before { content: ""; display: inline-block; width: .62em; height: .62em; margin-right: 3px; border-radius: 50%; background: currentColor; vertical-align: .02em; }
+.selltag.high, .sellhi { color: var(--sig-go); }
+.selltag.mid, .selltag.flat, .sellmid { color: var(--sig-mid); }
+.selltag.mid::before, .selltag.flat::before { background: var(--sig-mid-lamp); }
+.selltag.low, .selltag.rebound, .sellstop { color: var(--sig-stop); }
+.sellnote { font-size: calc(13.5px * var(--nz)); color: var(--numdim); overflow-wrap: anywhere; }
+.sellhelp { margin: 4px 0 10px; font-size: 12.5px; }
+details.sellhelp summary { cursor: pointer; font-weight: 600; }
+details.sellhelp p { margin: 6px 0 0; line-height: 1.65; }
+.toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 30; background: #0b1220; color: #fff;
+  padding: 9px 16px; border-radius: 10px; font-size: 13px; max-width: calc(100% - 32px); box-shadow: 0 8px 24px rgba(0, 0, 0, .3); }
+@media (min-width: 1000px) {
+  .panel { left: auto; width: min(780px, 62vw); box-shadow: -12px 0 40px rgba(2, 6, 23, .2); padding: 0 24px 40px; }
+  .noscroll { overflow: auto; }
+  .top { padding: 12px 24px 0; }
+  .cats { margin: 10px -24px 0; padding: 0 24px; flex-wrap: wrap; }
+  .controls { grid-template-columns: minmax(320px, 560px) 1fr; align-items: center; column-gap: 14px; }
+  main { max-width: none; padding: 16px 24px 48px; }  /* PC は画面の横幅いっぱいを使う */
+  .ptable .pname { min-width: 300px; max-width: 520px; }
+  .ptable th.shop { min-width: 76px; max-width: 110px; }
+  .prod { grid-template-columns: minmax(300px, 1.2fr) calc(210px * var(--nz)) minmax(260px, 3fr); }  /* 真ん中（最高値）は数字の大きさに合わせて広げる（2026-11-29）。3 列目（店のランキング）の下限は札 1 列分の 260px（前は 480px で、1000〜1079px でページが横にはみ出していた。2026-11-29 メイン） */
+  .p-rank ol { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }  /* 列が 260px より狭い時（取引所の見た目の特大の 1000〜1020px）は札を列の幅に合わせる（札の中身は折り返す。2026-11-29 メイン） */
+}
+@media (max-width: 999px) {  /* スマホ: 在庫リストは「商品名」の行と「個数・価格・削除」の行の 2 段 */
+  table.inv.items thead { display: none; }
+  /* 表のままだと、長い商品名のある在庫で表の幅が画面より広く計算され、320〜360px で売り先計算が横に 16〜56px ずれていた（行を格子にしても、
+     表の幅は中身の一番長い行で決まる）。表と tbody をブロックにして、行の幅を画面の幅に合わせる（2026-10-01。390px 以上は元から収まっていた） */
+  table.inv.items, table.inv.items tbody { display: block; }
+  table.inv.items td.num .muted { white-space: normal; overflow-wrap: anywhere; }
+  table.inv.items tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 8px;
+    border-bottom: 1px solid var(--line); padding: 8px 10px; }
+  table.inv.items td { border: 0; padding: 0; }
+  table.inv.items td:first-child { grid-column: 1 / -1; margin-bottom: 4px; font-weight: 600; }
+  table.inv.items td.num { text-align: right; }
+  .updated { display: none; }
+  .cartbtn .lbl { display: none; }
+  /* 頭のボタンは指で押せる大きさ（縦横 44px 以上。2026-11-29。それまでは高さ 24〜34px だった） */
+  .cartbtn, .skinbtn, .numbtn { min-height: 44px; min-width: 44px; justify-content: center; }
+}
+
+/* 店を選んで比べる（cart.js の cmpHtml。2026-11-03）。スマホは商品名の行の下に、選んだ店の 1 個の価格を横に並べる（n1〜n4 = 店の数）。
+   見出し（店の名前）は画面の上に留める（--ph = パネルの頭の高さ。table.inv の overflow: hidden だと留まらないので外す） */
+.cmpopen button { width: 100%; text-align: left; font-weight: 600; }
+.cmpopen button small { display: block; font-weight: 400; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+.panelhead .back { font-size: 14px; padding: 4px 0; }
+.cmppick { margin: 6px 0 10px; font-size: 13px; }
+.cmppick summary { cursor: pointer; font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
+.cmppick summary .muted { font-weight: 400; font-size: 12px; margin-left: 4px; }
+.cmppick p { margin: 6px 0; font-size: 12px; line-height: 1.6; }
+.cmppick .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cmppick label { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--card); cursor: pointer; max-width: 100%; overflow-wrap: anywhere; }
+.cmppick label.on { border-color: var(--accent); background: var(--accent-soft); }
+.cmppick label small { color: var(--numdim); font: calc(13px * var(--nz))/var(--nlh) var(--num); letter-spacing: .02em; }
+.cmppick input { accent-color: var(--accent); margin: 0; }
+.tabs.cmpmode { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cmpsum { margin-bottom: 10px; }
+table.inv.cmp { overflow: visible; }
+table.inv.cmp thead th { position: sticky; top: var(--ph, 52px); z-index: 1; background: var(--card); }
+table.inv.cmp th.nm { font-weight: 600; color: var(--text); font-size: 13px; overflow-wrap: anywhere; }
+table.inv.cmp thead th.nm { font-size: 12px; color: var(--muted); }
+table.inv.cmp th.nm small { display: block; font-weight: 400; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+table.inv.cmp .q { color: var(--muted); font-weight: 400; }
+table.inv.cmp .cp { text-align: right; font-family: var(--num); white-space: nowrap; font-size: calc(15px * var(--nz)); letter-spacing: .02em; }
+table.inv.cmp thead th.cp { white-space: normal; overflow-wrap: anywhere; font-family: inherit; color: var(--text); }
+table.inv.cmp td.cp small { display: block; font-size: calc(13px * var(--nz)); color: var(--numdim); }
+table.inv.cmp td.cp small.hi { color: var(--best); }
+table.inv.cmp td.cp.on { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+table.inv.cmp td.cp small.sell { color: var(--accent); font-weight: 700; }
+table.inv.cmp td.cp .storetag, table.inv.cmp th.cp .storetag { margin-left: 0; }
+table.inv.cmp tfoot th, table.inv.cmp tfoot td { background: var(--card2); }
+@media (max-width: 999px) {
+  table.inv.cmp, table.inv.cmp thead, table.inv.cmp tbody, table.inv.cmp tfoot { display: block; }
+  table.inv.cmp thead { position: sticky; top: var(--ph, 52px); z-index: 1; background: var(--card); }
+  table.inv.cmp thead th { position: static; }
+  table.inv.cmp thead th.nm { display: none; }
+  table.inv.cmp tr { display: grid; column-gap: 4px; border-bottom: 1px solid var(--line); padding: 6px 8px; }
+  table.inv.cmp.n1 tr { grid-template-columns: minmax(0, 1fr); }
+  table.inv.cmp.n2 tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  table.inv.cmp.n3 tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  table.inv.cmp.n4 tr { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  table.inv.cmp th, table.inv.cmp td { border: 0; padding: 2px; }
+  table.inv.cmp .nm { grid-column: 1 / -1; }
+  table.inv.cmp .cp { font-size: calc(15px * var(--nz)); }
+}
+/* 3〜4 店を比べる時は、狭い幅では 2 店ずつ 2 段に（2026-11-29。以前は 380px 以下で 12px にして数字の途中で折り返していた＝見間違いのもと） */
+@media (max-width: 640px) { table.inv.cmp.n3 tr, table.inv.cmp.n4 tr { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---- 来店のみの価格 ---- */
+.storetag { display: inline-block; font: 600 10.5px "Noto Sans JP", sans-serif; color: var(--warn); background: var(--warn-bg);
+  border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); border-radius: 5px; padding: 0 5px; margin-left: 6px; white-space: nowrap; }
+.storebox { margin-top: 8px; padding: 8px; border-radius: 10px; border: 1px dashed color-mix(in srgb, var(--warn) 45%, var(--line)); }
+.storebox .storehead { display: block; font-size: 11.5px; color: var(--warn); margin-bottom: 4px; }
+.storebox li a { background: var(--warn-bg); }
+.storebox .rk { visibility: hidden; }
+.p-best.storeonly { background: var(--warn-bg); border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
+.p-best.storeonly .lbl { color: var(--warn); }
+.p-best.storeonly .amt { color: var(--warn-num); }
+.ptable td.store { background: var(--card); }
+.ptable td.store a { color: var(--warn); }
+.ptable td.store .storetag { display: block; margin: 2px 0 0 auto; width: max-content; }
+/* 価格が不安定（offer[10]。2026-09-29）の印は文言が長いので、表のセルでは店の列・最高値の列を広げないよう折り返す。
+   最高値の列（不安定な価格だけの商品）は数字の下に置く（2026-09-30 再総チェック: 数字の横に 1 行で並び、最高値の列が約 160px 広がっていた） */
+.ptable td.store .storetag.unst, .ptable td.topv .storetag.unst { white-space: normal; width: auto; max-width: 8.5em; text-align: center; }
+.ptable td.topv .storetag.unst { display: block; margin: 2px 0 0 auto; }
+/* 店のページで色・状態を選ぶ印（app.js の pageTag。2026-10-17）。注意ではなく案内なので青系。表のセルでは列を広げないよう数字の下に置く */
+.storetag.pick { color: var(--accent); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+.ptable td .storetag.pick { display: block; margin: 2px 0 0 auto; width: max-content; }
+/* 店のサイトがメンテナンス中の印（app.js の maintTag。2026-10-25）。表のセルでは列を広げないよう数字の下に置く。カードの最高値の店名・
+   売り先計算の店の名前の横では、名前のすぐ後ろ（長い店名なら次の行へ回す） */
+.ptable td .storetag.maint { display: block; margin: 2px 0 0 auto; width: max-content; }
+.p-best .bshop { flex-wrap: wrap; row-gap: 2px; }
+.shoph .storetag.maint { margin-right: auto; align-self: center; }
+/* 売り方（郵送・持ち込み）と店の順番（app.js の renderShopPick。2026-10-17）。順番の選択欄は店名の右。持ち込みで比べない店（順番の無い店）は薄く */
+.sellmode { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin: 2px 0 6px; font-size: 13.5px; }
+.sellmode > span { font-weight: 700; }
+.sellmode label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+.sellmode input { accent-color: var(--accent); }
+.sellnote { margin: 0 0 8px; font-size: calc(14px * var(--nz)); }
+.pickrow { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.pickrow label { min-width: 0; overflow-wrap: anywhere; }
+.pickrow.off label { opacity: .5; }
+.pickrow select.prio { flex: none; font: calc(14px * var(--nz))/var(--nlh) var(--num); padding: 2px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--card2); color: var(--text); min-width: 3.6em; }
+/* 売り先計算の「1店にまとめる」: 店を選ぶ欄・順番の印・選んだ店の内訳の最高値との差（cart.js。2026-10-17） */
+.pickshop { display: flex; align-items: center; gap: 4px; cursor: pointer; flex-wrap: wrap; }
+.pickshop input { accent-color: var(--accent); }
+table.inv.single tr.on td { background: var(--accent-soft); }
+.prtag { font: 600 10.5px "Noto Sans JP", sans-serif; color: var(--accent); background: var(--accent-soft); border-radius: 5px; padding: 0 5px; white-space: nowrap; }
+.shopblk li small.gap { display: block; color: var(--muted); font-size: 11px; text-align: right; }
+/* 好きな店（2026-10-31）: 「比較する店」のすすめる差の欄、一覧のカードの最高値の欄の「おすすめ」の行と順位の札の印、表の最高値の列の下。
+   案内なので青系（.prtag と同じ）。売り先計算の 4 つ目の案「好きな店」があればタブは 2 列×2 段 */
+.favnear { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 8px; font-size: 13px; }
+.favnear label { font-weight: 700; }
+.favnear select { font: inherit; padding: 2px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--card2); color: var(--text); min-width: 0; max-width: 100%; }
+.p-best .favpick { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; overflow-wrap: anywhere; font-size: 12px; font-weight: 600; color: var(--accent); }
+.p-best .favpick small { font: 500 calc(13px * var(--nz))/var(--nlh) var(--num); color: var(--numdim); letter-spacing: .02em; }
+@media (max-width: 999px) { .p-best .favpick { grid-column: 1 / -1; } }
+.favtag { font: 600 10.5px "Noto Sans JP", sans-serif; color: var(--accent); background: var(--accent-soft); border-radius: 5px; padding: 0 5px; margin-left: 6px; white-space: nowrap; }
+.ptable td.topv .favmeta { color: var(--accent); white-space: nowrap; }
+/* iPhone の定価（2026-11-03。app.js の lpLine・lpMeta） */
+.p-best .lppick { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 2px; min-width: 0; overflow-wrap: anywhere; font-size: calc(14px * var(--nz)); font-weight: 600; color: var(--text); letter-spacing: .02em; }
+.p-best .lppick small { font-size: calc(12px * var(--nz)); font-weight: 500; color: var(--numdim); }
+.p-best .lppick .lpcmp { flex-basis: 100%; font-weight: 500; color: var(--numdim); }
+.p-best .lppick .lppct { white-space: nowrap; }   /* 「（定価比 N%）」を途中で折り返さない */
+@media (max-width: 999px) { .p-best .lppick { grid-column: 1 / -1; } }
+.ptable td.topv .lpmeta { color: var(--numdim); white-space: nowrap; font-weight: 500; }
+/* 参考の店（2026-11-29 本人「ゲストモバイルが最高は参考にしてほしい」。app.js の refLine・refMeta・storeTag の .ref・店の一覧の .tag.ref）。
+   「参考」の字は別枠の印と同じ注意の色。額は最高値の色にしない（最高値に見えないように）が、薄くもしない（--text・数字の字体・太さ --nwb） */
+.p-best .refpick { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 4px; min-width: 0; overflow-wrap: anywhere; font-size: 13px; font-weight: 600; color: var(--text); }
+.p-best .refpick .reflbl, .tag.ref, .ptable th.shop .refth { font: 600 11px "Noto Sans JP", sans-serif; color: var(--warn); background: var(--warn-bg);
+  border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); border-radius: 5px; padding: 0 5px; white-space: nowrap; }
+.p-best .refpick .refamt { font: var(--nwb) calc(14px * var(--nz))/var(--nlh) var(--num); color: var(--text); letter-spacing: .02em; white-space: nowrap; }
+.p-best .refpick small { font: 500 calc(13px * var(--nz))/var(--nlh) var(--num); color: var(--numdim); letter-spacing: .02em; white-space: nowrap; }
+/* 「（最高値より +¥Y）」（2026-11-30）は狭い時だけ「+¥Y）」の前で折り返す（keep-all で日本語の途中では切らない。「+¥Y）」は .refnw でひとかたまり。
+   1000px・特大の表で「+」と「¥」の間で折れたため） */
+.p-best .refpick small, .ptable td.topv .refmeta span.refdiff { white-space: normal; word-break: keep-all; }
+.refpick .refnw, .refmeta .refnw { white-space: nowrap; }
+@media (max-width: 999px) { .p-best .refpick { grid-column: 1 / -1; } }
+.ptable td.topv .refmeta { display: block; text-align: right; color: var(--text); font-weight: 500; }
+.ptable td.topv .refmeta > span { display: block; white-space: nowrap; }
+.ptable th.shop .refth { display: block; width: max-content; margin: 3px auto 0; }
+.tag.ref { margin-left: 2px; }
+.tabs.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* 店で申し込む手伝い（2026-10-24）: 店の塊の下に「商品ページを順に開く」「申込メモをコピー」（.shopblk a の文字色より強くして、押せる部品だと分かる色に）。
+   買取当番の行だけの「カートに入れる」（.addcart）は 2026-10-25 に外した */
+.shopact { display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 4px; }
+.shopblk .shopact a.linkbtn { color: var(--accent); text-decoration: none; }
+.shopact .linkbtn { padding: 4px 6px; }
+.shopact textarea.memobox { flex: 1 1 100%; width: 100%; box-sizing: border-box; font-size: 12px; margin-top: 4px; }
+.single-cmp { margin-top: 4px; } .single-cmp b.minus { color: var(--err); } .single-cmp b.plus { color: var(--best); }
+.storeopt { display: flex; gap: 6px; align-items: center; margin-top: 10px; font-size: 13.5px; cursor: pointer; }
+
+/* ---- 順位の色（1 位を一番目立たせ、2 位・3 位ははっきり薄く） ---- */
+/* 1 位の地は濃い緑（白い数字との差 7.7:1。2026-11-29 に #059669＝3.8:1 から。数字の見やすさ） */
+:root { --r1: #065f46; --r1-text: #ffffff; --r2: #6ee7b7; --r2-text: #064e3b; --r3: #d1fae5; --r3-text: #065f46; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --r1: #10b981; --r1-text: #03140d; --r2: #1f6f55; --r2-text: #d1fae5; --r3: #173d31; --r3-text: #a7f3d0; }
+}
+.ptable td.r1 { background: var(--r1); }
+.ptable td.r1 a, .ptable td.r1 .chg { color: var(--r1-text); font-weight: var(--nwb); }
+.ptable td.r2 { background: var(--r2); }
+.ptable td.r2 a { color: var(--r2-text); font-weight: var(--nwb); }
+.ptable td.r3 { background: var(--r3); }
+.ptable td.r3 a { color: var(--r3-text); font-weight: 500; }
+/* 同じ店のもう 1 つの価格（「来店 27,500」「郵送 …」）も順位の色の上で読める色に（2026-09-30 再総チェック: 補足の灰色が緑の地に重なり、
+   コントラスト 1.3（暗い設定は 1.05）でほぼ読めなかった。取引所の見た目は skin-board.css で補足の色に戻す） */
+.ptable td.r1 .meta { color: var(--r1-text); }
+.ptable td.r2 .meta { color: var(--r2-text); }
+.ptable td.r3 .meta { color: var(--r3-text); }
+.ptable tbody tr:hover td.r1, .ptable tbody tr:hover td.r2, .ptable tbody tr:hover td.r3 { filter: brightness(.96); }
+.p-rank li.r1 a { background: var(--r1); color: var(--r1-text); }
+.p-rank li.r1 .rk, .p-rank li.r1 .df, .p-rank li.r1 .chg { color: var(--r1-text); }
+.p-rank li.r1 .pr { font-weight: var(--nwb); }
+.p-rank li.r2 a { background: var(--r2); color: var(--r2-text); }
+.p-rank li.r2 .rk, .p-rank li.r2 .df { color: var(--r2-text); }
+.p-rank li.r3 a { background: var(--r3); color: var(--r3-text); }
+.p-rank li.r3 .rk, .p-rank li.r3 .df { color: var(--r3-text); }
+.p-rank li.r1 .dot, .p-rank li.r2 .dot { box-shadow: 0 0 0 2px rgba(255, 255, 255, .85); }
+/* 検索結果の件数の横に出す「何が隠れているか」の注記（再点検 B） */
+.summary .note { display: inline; }
+.summary .note::before { content: "・"; margin: 0 4px; color: var(--muted); }
+.summary .warnnote { font: inherit; font-weight: 700; color: var(--warn); }
+.summary .linkbtn { padding: 2px 4px; text-decoration: underline; text-underline-offset: 2px; }
+/* 検索した色の名前が無く、近い色で当たった商品の印（例: 「ホワイト」で探して「シルバー」が出た時） */
+.neartag { display: inline-block; font: 600 11px "Noto Sans JP", sans-serif; color: var(--accent); background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); border-radius: 5px; padding: 0 5px; margin-left: 6px; white-space: nowrap; vertical-align: 1px; }
+.summary .neartag { margin: 0 2px; }
+/* 検索で数件に絞れた時の「違う部分」の一覧（色違い・容量違いを一目で。押すとその商品へ） */
+.jumps { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: -4px 2px 12px; font-size: 12.5px; }
+.jumps button { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; border: 1px solid var(--line); background: var(--card);
+  color: var(--text); border-radius: 999px; padding: 4px 10px; font: 500 12.5px "Noto Sans JP", sans-serif; cursor: pointer; text-align: left; }
+.jumps button b { font: var(--nwb) calc(14px * var(--nz))/var(--nlh) var(--num); color: var(--accent); white-space: nowrap; letter-spacing: .02em; }
+.jumps button .neartag { margin-left: 0; }
+/* 使える価格の無い商品の別枠の額（2026-11-30）: 最高値の色にせず、額の横に短い印（参考・来店のみ・桁違いの疑い・不安定。app.js の asideMark） */
+.jumps button b.aside { color: var(--text); }
+.jumps button .storetag { margin-left: 0; }
+@media (min-width: 1000px) { .list .prod { scroll-margin-top: calc(var(--hdr, 0px) + 8px); } }
+/* ---- 最高値の値動き（取得した回どうしで最高買取額を比べる。値上がりは赤▲・値下がりは青▼） ---- */
+.top .mvbtn[aria-pressed=true] { background: #fff; color: #0b1220; font-weight: 600; border-color: #fff; }
+.mvbar { background: var(--card); border-radius: 12px; padding: 10px 14px 12px; margin-bottom: 12px; box-shadow: var(--shadow); }
+.mvhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 15px; }
+.mvnote { margin: 4px 0 2px; font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+.mvnote b { color: var(--text); }
+.mvrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.mvseg { display: inline-flex; flex-wrap: wrap; gap: 2px; background: var(--chip); border: 1px solid var(--line); border-radius: 10px; padding: 2px; }
+.mvseg button { border: 0; background: none; color: var(--muted); font-size: 13px; padding: 5px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+.mvseg button[aria-pressed=true] { background: var(--card); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(15, 23, 42, .15); }
+.mvseg button:disabled { opacity: .45; cursor: default; }
+.mvseg button b { font: var(--nwb) calc(14px * var(--nz))/var(--nlh) var(--num); margin-left: 5px; }
+.mvseg .up { color: var(--up); margin-right: 2px; } .mvseg .down { color: var(--down); margin-right: 2px; }
+.mvcustom { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); max-width: 100%; min-width: 0; }
+.mvcustom select { min-width: 0; flex: 1 1 8em; max-width: 100%; }  /* スマホで期間の選択欄がはみ出して横スクロールが出ていた（2026-09-28） */
+.mvbar select { font-size: 13px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card2); color: var(--text); max-width: 100%; }
+.mvbox { display: grid; gap: 6px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card2); }
+.mvbox.up { background: color-mix(in srgb, var(--up) 7%, var(--card)); border-color: color-mix(in srgb, var(--up) 30%, var(--line)); }
+.mvbox.down { background: color-mix(in srgb, var(--down) 7%, var(--card)); border-color: color-mix(in srgb, var(--down) 30%, var(--line)); }
+.mvd { font: var(--nwb) calc(22px * var(--nz))/1.2 var(--num); letter-spacing: .01em; }
+.mvd small { font: 500 calc(14px * var(--nz))/var(--nlh) var(--num); margin-left: 8px; }
+.mvd.up { color: var(--up-num); } .mvd.down { color: var(--down-num); }
+.mvd.new, .mvd.gone { font: 700 14px "Noto Sans JP", sans-serif; color: var(--muted); }
+.mvab { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 8px; }
+.mvside { display: grid; min-width: 0; }
+.mvt { font-size: calc(13px * var(--nz)); color: var(--numdim); font-family: var(--num); letter-spacing: .02em; }
+.mvp { font: var(--nwb) calc(17px * var(--nz))/var(--nlh) var(--num); letter-spacing: .01em; }
+.mvp.none { color: var(--muted); }
+.mvs { font-size: 12px; display: flex; align-items: center; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); }
+.mvarrow { color: var(--muted); padding-bottom: 14px; }
+.mvcard .p-acts { margin-top: 0; }
+.mvwhy { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.ptable .mvwhy { margin-top: 2px; }
+.ptable td.mvdiff { font-weight: var(--nwb); font-size: calc(16px * var(--nz)); }
+.ptable td.mvdiff.up { color: var(--up-num); } .ptable td.mvdiff.down { color: var(--down-num); }
+.ptable th.mvcol { white-space: normal; min-width: 110px; }
+.ptable td.mvto { font-weight: var(--nwb); }
+.ptable td .meta .dot { margin-right: 4px; }
+.ptable.mvtable { width: auto; min-width: min(100%, 900px); }
+.ptable.mvtable td.num, .ptable.mvtable th.num { min-width: 96px; }
+.tablewrap.mvwrap { width: fit-content; max-width: 100%; }
+
+/* ---- バーコード読み取り（検索欄の 📷 と小窓） ---- */
+.scanbtn { flex: none; border: 0; background: none; color: var(--headtext); font-size: 18px; line-height: 1; padding: 6px 2px 6px 6px; cursor: pointer; opacity: .85; }
+.scanbtn:hover, .scanbtn:focus-visible { opacity: 1; }
+.sheet { position: fixed; inset: 0; z-index: 40; background: rgba(2, 6, 23, .62); display: grid; place-items: center; padding: 16px; overflow: auto; }
+.sheetbox { width: min(480px, 100%); background: var(--card); color: var(--text); border-radius: 16px; padding: 12px 16px 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, .4); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }  /* 中身（カメラの映像・設定の行）の最小幅で画面より広がらない（320px で × が画面の外に出ていた） */
+.sheethead { display: flex; justify-content: space-between; align-items: center; font-size: 16px; }
+.sheet .x { font-size: 26px; border: 0; background: none; color: var(--text); cursor: pointer; line-height: 1; padding: 0 4px; }
+.scanview { position: relative; border-radius: 12px; overflow: hidden; background: #000; aspect-ratio: 4 / 3; }
+.scanview video { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* 読み取りの枠: 真ん中の横長の帯（zxDecoder が 1 回おきに読む範囲と同じ縦 40%） */
+.scanframe { position: absolute; left: 8%; right: 8%; top: 30%; height: 40%; border: 2px solid #34d399; border-radius: 10px;
+  box-shadow: 0 0 0 999px rgba(0, 0, 0, .35); pointer-events: none; }
+.scanframe::after { content: ""; position: absolute; left: 6%; right: 6%; top: 50%; height: 2px; background: rgba(248, 113, 113, .85); }
+.scanmsg { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+.scanmsg.err { color: var(--err); }
+.scanform { display: flex; gap: 8px; }
+.scanform input { flex: 1; min-width: 0; font: calc(16px * var(--nz))/var(--nlh) var(--num); letter-spacing: .02em; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card2); color: var(--text); }
+.scanform button, .sheetacts button { font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--card2); color: var(--text); cursor: pointer; }
+.scanform button, .sheetacts .primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---- 実利益の計算の設定 ---- */
+.pfsetbox p { margin: 0; }
+.pfsetbox .muted { font-size: 12px; line-height: 1.6; }
+.pfrow { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.pfrow > span { flex: 0 1 7.5em; min-width: 4.5em; font-weight: 600; }
+.pfrow input, .pfrow select { font: calc(16px * var(--nz))/var(--nlh) var(--num); padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card2); color: var(--text); }
+.pfrow input { width: 8em; flex: 0 1 8em; min-width: 4em; text-align: right; }
+.pfrow em { font-style: normal; color: var(--muted); }
+.sheetacts { display: flex; justify-content: flex-end; gap: 8px; }
+#pfSetMsg:empty { display: none; }
+
+/* ---- 実利益（カード・表の行・売り先計算） ---- */
+.profit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 12px; border-radius: 12px;
+  background: var(--card2); border: 1px dashed color-mix(in srgb, var(--accent) 35%, var(--line)); font-size: 13px; }
+.prod .profit { grid-column: 1 / -1; }
+@media (min-width: 1000px) { .prod .profit { grid-row: 2; } }  /* PC: 3 列の下の段（推移グラフより上） */
+.pf-in { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; }
+.pf-in input, .buyin input { width: 8.5em; font: var(--nwb) calc(16px * var(--nz))/var(--nlh) var(--num); letter-spacing: .02em; padding: 5px 8px; text-align: right; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--card); color: var(--text); }
+.pf-in input:focus, .buyin input:focus { outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 1px; }
+.pf-out { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; flex: 1 1 260px; min-width: 0; }
+.pf-net { font: var(--nwb) calc(17px * var(--nz))/var(--nlh) var(--num); white-space: nowrap; letter-spacing: .01em; }
+.pf-net.plus, .pf-rate.plus { color: var(--best-num); }
+.pf-net.minus, .pf-rate.minus { color: var(--err-num); }
+.pf-rate { font: 500 calc(14px * var(--nz))/var(--nlh) var(--num); white-space: nowrap; letter-spacing: .02em; }
+.pf-bd { flex-basis: 100%; font-size: calc(14px * var(--nz)); color: var(--numdim); font-family: var(--num); overflow-wrap: anywhere; letter-spacing: .02em; }
+.profit .pf-set { margin-left: auto; font-size: 12px; }
+.profit.flash { animation: pfflash 1.6s ease-out; }
+@keyframes pfflash { 0%, 30% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 55%, transparent); } 100% { box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { .profit.flash { animation: none; outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); } }
+.p-acts button.pfbtn.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.ptable td.acts, .ptable th.acts { width: 84px; }
+.ptable button.pf { border: 1px solid var(--line); background: var(--card2); border-radius: 6px; width: 22px; height: 22px; cursor: pointer; padding: 0;
+  font: 600 12px var(--num); line-height: 1; color: var(--muted); }
+.ptable button.pf.on { color: var(--accent); border-color: var(--accent); }
+.ptable .profrow td { text-align: left; background: var(--card2); white-space: normal; }
+.ptable .profrow .profit { max-width: 960px; background: var(--card); }
+.ptable td.topv .pfmeta:empty { display: none; }
+.ptable td.topv .pfmeta .pf-net { font-size: calc(14px * var(--nz)); }
+.buyin { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12.5px; font-weight: 500; color: var(--muted); }
+.buyin input { width: 8em; font-size: calc(16px * var(--nz)); }
+.buyin input.bad, .pf-in input.bad { border-color: var(--err); }
+.pfsum { margin: 8px 0 2px; padding: 8px 10px; border-radius: 10px; background: var(--card2); display: grid; gap: 3px; }
+.pfsum:empty { display: none; }
+.pfhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.pfhead > span:first-child { font-weight: 700; font-size: 13px; }
+.pfhead .pf-net { font-size: calc(18px * var(--nz)); }
+.pfhead .linkbtn { margin-left: auto; }
+table.inv.single td[data-pfs] .pf-net { font-size: calc(15px * var(--nz)); }
+/* 320px では「1店にまとめる」の表（4 列）が画面より 9〜20px 広かった（数字の列は折り返さない・扱う商品の列に長い型番）。
+   余白を詰め、扱う商品の列は語の途中でも折り返す（2026-10-01。360px 以上は元から収まっていた） */
+@media (max-width: 380px) {
+  table.inv.single th, table.inv.single td { padding: 7px 5px; }
+  table.inv.single td:last-child { overflow-wrap: anywhere; }
+}
+/* 売り先計算: 手取り見込みの決まり（査定減額・既定の送料）の一言 */
+.cartnote { margin: 10px 0 0; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.cartnote .linkbtn { font-size: 12px; padding: 0 4px; text-decoration: underline; text-underline-offset: 2px; }
+/* 推移グラフの損益分岐の線 */
+.chart .beline { stroke: var(--err); }
+.legend .belegend { color: var(--err-num); font-weight: var(--nwb); }
+@media (max-width: 999px) {
+  /* iPhone は 16px 未満の入力欄を押すと画面が拡大されるので、実利益・仕入れ値の欄は 16px */
+  .pf-in input, .buyin input { font-size: calc(16px * var(--nz)); }
+  .profit .pf-set { margin-left: 0; }
+  /* 売り先計算の「送料・手数料の設定」: 欄の幅（92px × 3）で表が画面より広くなり、390px で 12px・320px で 82px 横にずれていた。
+     実利益の送料をここで店ごとに決めるので、スマホでも横にずれずに入れられるようにする。欄は 16px（iPhone の拡大を防ぐ）。2026-09-29 再点検 */
+  .fees table.inv th, .fees table.inv td { padding: 6px; }
+  .fees table.inv td:first-child { overflow-wrap: anywhere; }
+  .fees input { width: 100%; max-width: 8em; min-width: 0; box-sizing: border-box; font-size: calc(16px * var(--nz)); padding: 4px 6px; }  /* 8em: タブレットの幅（600〜999px）で欄が 250px 近くまで広がらないように */
+  .pat select, .pat input, .cartsort select, .cartmin select, .favnear select { font-size: 16px; }
+  .qty input, .pickrow select.prio { font-size: calc(16px * var(--nz)); }  /* 数字の欄は数字の大きさの設定も効く */
+  /* 入力画面のパスワード欄・いつもの見た目の検索欄も 16px（2026-09-30 再総チェック: 15px で、iPhone では最初のパスワード入力と検索で
+     画面が拡大されたままになる。取引所の見た目の検索欄は skin-board.css で 16px 済み） */
+  .gate input, .search input { font-size: 16px; }
+}
+
+/* ---- データが古い時の帯（取得の予定時刻から 90 分たっても新しいデータが無い） ---- */
+:root { --stale-bg: #dc2626; --stale-text: #ffffff; --newer-bg: #1d4ed8; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --stale-bg: #b91c1c; --stale-text: #fff5f5; --newer-bg: #1e40af; } }
+.stale { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; background: var(--stale-bg); color: var(--stale-text);
+  padding: 8px 16px; font-size: 13.5px; line-height: 1.5; }
+.stale b { font-weight: 700; }
+.stale .stale-sub { font-size: 12.5px; opacity: .95; }
+.stale button { font: inherit; font-size: 12.5px; font-weight: 600; padding: 3px 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .7);
+  background: rgba(255, 255, 255, .15); color: inherit; cursor: pointer; }
+.stale.newer { background: var(--newer-bg); }
+.updated.old { color: #fca5a5; font-weight: 700; }
+@media (min-width: 1000px) { .stale { padding: 8px 24px; } }
+
+/* ---- 見た目の切替・設定の控え（2026-09-29 追加。新しい部品の「いつもの」見た目での形。既存の規則は変えない。取引所は skin-board.css） ---- */
+html:not([data-skin="board"]) .ticker { display: none !important; }  /* 値動きテロップは取引所だけ */
+.skinbtn { display: inline-flex; align-items: center; gap: 5px; border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .08);
+  color: var(--headtext); border-radius: 999px; padding: 5px 11px; cursor: pointer; font-size: 12.5px; white-space: nowrap; }
+.skinbtn:hover { background: rgba(255, 255, 255, .16); }
+.skinbtn .lbl { color: var(--headmuted); }
+.skinbtn b { font-weight: 600; }
+@media (max-width: 520px) {  /* スマホでロゴ（買取価格比較）が 2 行に折れないように、切替ボタンは今の見た目の名前だけにして詰める（390px で折れていた）。
+  2026-11-29 に「数字」のボタンを足したので 420px から 520px へ（ボタンの名前を全部出すと、521px 未満では個数 3 桁・特大で 1 行に入らない） */
+  .skinbtn .lbl { display: none; }
+  .skinbtn { padding: 4px 8px; font-size: 12px; }
+  .barright { gap: 8px; }  /* スマホは更新時刻を出さないので、切替ボタンと売り先計算のボタンの間だけが詰まる */
+  .bar { column-gap: 8px; }
+  .cartbtn { padding: 5px 8px; gap: 4px; }
+}
+@media (max-width: 420px) { .brand .logo { display: none; } }  /* いつもの見た目の「¥」の印（飾り）はスマホでは出さない＝ロゴとボタンを 1 行に（取引所の見た目は元から出さない） */
+@media (max-width: 340px) {  /* さらに狭い時は記号だけ（320px でも「買取価格比較」を 1 行に。押した時の名前は aria-label に今の見た目を入れている） */
+  .skinbtn b { display: none; }
+  .skinbtn::before { content: "◐"; font-size: 14px; line-height: 1; }
+}
+/* 数字の見やすさの切り替え（2026-11-29。index.html の #numBtn・#numSheet、skin.js の numInit）。ボタンは見た目の切り替えと同じ形 */
+.numbtn { display: inline-flex; align-items: center; gap: 5px; border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .08);
+  color: var(--headtext); border-radius: 999px; padding: 5px 11px; cursor: pointer; font-size: 12.5px; white-space: nowrap; }
+.numbtn:hover { background: rgba(255, 255, 255, .16); }
+.numbtn .lbl { color: var(--headmuted); }
+.numbtn b { font-weight: 600; }
+@media (max-width: 520px) {  /* スマホは「数字」だけ（今の大きさは小窓の中で分かる。ロゴを 1 行に保つ。区切りは見た目の切り替えと同じ 520px） */
+  .numbtn b { display: none; }
+  .numbtn { padding: 4px 8px; font-size: 12px; }
+  .numbtn .lbl { color: var(--headtext); }
+}
+.numbox { width: min(520px, 100%); }
+.numsample { display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--card2); border: 1px solid var(--line); font-family: var(--num); }
+.numsample b { font: var(--nwb) calc(26px * var(--nz))/1.2 var(--num); color: var(--best-num); letter-spacing: .01em; }
+.numsample span { font: 500 calc(16px * var(--nz))/var(--nlh) var(--num); letter-spacing: .04em; overflow-wrap: anywhere; }
+.numgrp { border: 0; margin: 0; padding: 0; min-width: 0; }
+.numgrp legend { font-size: 14px; font-weight: 700; padding: 0; margin-bottom: 6px; }
+.numgrp p { margin: 6px 0 0; font-size: 12.5px; line-height: 1.6; }
+.numseg { display: flex; flex-wrap: wrap; gap: 6px; }
+.numseg button { flex: 1 1 6em; min-height: 48px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card2); color: var(--text);
+  font: inherit; font-size: 15px; cursor: pointer; }
+.numseg button[data-nz="l"] { font-size: 17px; } .numseg button[data-nz="xl"] { font-size: 19px; }
+.numseg button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; box-shadow: inset 0 0 0 1px var(--accent); }
+.numseg button[aria-pressed="true"]::before { content: "✓ "; }
+.foot .syncopen { display: inline-block; margin: 0 8px 12px; padding: 7px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--card);
+  color: var(--text); text-decoration: none; font-size: 13px; }
+.syncbox { width: min(560px, 100%); }
+.syncbox p { margin: 0; }
+.syncmsg { margin: 0; font-size: 13px; line-height: 1.6; padding: 8px 10px; border-radius: 10px; background: var(--card2); overflow-wrap: anywhere; }
+.syncmsg.ok { background: var(--best-bg); }
+.syncmsg.err { background: var(--warn-bg); color: var(--err); }
+.syncsec { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+.syncsec h3 { font-size: 14px; margin: 0 0 4px; }
+.syncsec p { margin: 0 0 8px; line-height: 1.6; }
+#syncBody .muted { line-height: 1.6; }
+.syncacts { display: flex; flex-wrap: wrap; gap: 8px; }
+.syncacts button, .filebtn, .synclink button { position: relative; font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--card2); color: var(--text); cursor: pointer; }
+.syncacts .primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.filebtn input { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; overflow: hidden; }  /* 選ぶ欄は見えないが、Tab で届く（ラベルを押すと開く） */
+.filebtn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.synclink { display: flex; gap: 8px; margin: 8px 0 4px; }
+.synclink input { flex: 1; min-width: 0; font: 13px/var(--nlh) var(--num); padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--card2); color: var(--text); }
+.qrbox { width: min(280px, 100%); margin: 8px auto 0; background: #fff; padding: 8px; border-radius: 10px; }
+.qrbox svg { display: block; width: 100%; height: auto; }
+.synctbl { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0; }
+.synctbl th { text-align: left; font-weight: 600; color: var(--muted); padding: 6px 10px 6px 0; vertical-align: top; width: 38%; }
+.synctbl td { padding: 6px 0; overflow-wrap: anywhere; }
+.synctbl tr + tr { border-top: 1px solid var(--line); }
+#syncBody .warnbox { margin: 8px 0; }
+.syncmode { border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px 8px; margin: 8px 0; min-width: 0; }  /* 取り込み方（足し合わせる／置き換える） */
+.syncmode legend { font-size: 13px; font-weight: 600; padding: 0 4px; }
+.syncmode label { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; font-size: 14px; line-height: 1.5; cursor: pointer; }
+.syncmode label + label { border-top: 1px solid var(--line); }
+.syncmode input { margin: 4px 0 0; flex: none; width: 18px; height: 18px; }
+.syncmode .muted { font-size: 12px; }
+#syncBody .syncplanh { margin: 10px 0 0; font-size: 13px; }
+#syncPlan .synctbl { margin-top: 4px; }
+#syncBody .syncenc { margin: 6px 0; }
+@media (max-width: 999px) { .synclink input { font-size: 16px; } }
+/* 買い物帳（19）から届いた品物の確かめの窓（2026-11-23。#recvSheet。設定の控えの小窓と同じ箱・表） */
+#recvBody .muted { line-height: 1.6; }
+#recvBody > p { margin: 6px 0; }
+#recvBody .warnbox { margin: 8px 0; }
+.recvtbl th { width: 7.2em; padding-right: 8px; }
+.recvtbl .recvn { font-weight: 600; }
+.recvst { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; border: 1px solid var(--line); }
+.recvst.add { background: var(--best-bg); color: var(--best); border-color: var(--best-line); }
+.recvst.done { background: var(--card2); color: var(--muted); }
+.recvst.miss { background: var(--warn-bg); color: var(--warn); }
+.recvtbl .linkbtn { min-height: 32px; padding: 4px 8px; text-decoration: underline; text-underline-offset: 2px; font-size: 13px; }   /* スマホで押せる高さ */
+/* 届いた割引・ポイント・実質価格（1 個）と、入れるか（2026-11-29）。数字の決まりは末尾の節「2026-11-29 売り先計算」と同じ（15px × --nz 以上・太さ --nwb・薄くしない） */
+.recvx { margin-top: 4px; font: var(--nwb) calc(15px * var(--nz))/1.5 var(--num); color: var(--text); letter-spacing: .02em; overflow-wrap: anywhere; }
+.recvx .recve { font-size: calc(18px * var(--nz)); white-space: nowrap; }   /* 実質価格は大きさで目立たせる（太くしない） */
+.recvx .rn, .recvxd .rn { display: inline-block; }   /* 名前と額はなるべく同じ行に（入らない時だけ間で折り返す） */
+.recvx .rv, .recvxd .rv { white-space: nowrap; }   /* 額（−・¥・数字）は途中で折り返さない */
+.recvxd { margin-top: 2px; font: var(--nwb) calc(15px * var(--nz))/1.5 var(--num); color: var(--text); letter-spacing: .02em; overflow-wrap: anywhere; }
+.recvxd.put, .recvxd.drop { color: var(--best-num); }   /* drop = 19 の物を外す（2026-11-29 再査読） */
+/* 買い物全体の値引き・ポイントを額の割合で分けた額の注記（19 の sp。2026-11-29 査読）。数字の行と同じ大きさ・太さ・字体（薄くしない） */
+.recvxn { margin-top: 2px; font: var(--nwb) calc(15px * var(--nz))/1.5 var(--num); color: var(--text); letter-spacing: .02em; overflow-wrap: anywhere; }
+
+/* フリマの検索リンク（2026-09-29）。押しやすさのため 1 つずつ枠付きの小さなボタンにする */
+.flea { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; container-type: inline-size; }
+/* 見出しは「売り切れ」の下に小さく「新品・新しい順」の 2 段（「売り切れ（新品・新しい順）」を横 1 行にすると、390px でもボタンが次の行へ回った） */
+.flea .flea-l { display: inline-flex; flex-direction: column; justify-content: center; color: var(--muted); font-size: 11px; line-height: 1.2; margin-right: 2px; }
+.flea .flea-l small { font-size: 10px; }
+.flea a { display: inline-flex; align-items: center; min-height: 28px; padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px;
+  color: var(--text); text-decoration: none; background: var(--card2); white-space: nowrap; }
+.flea a:hover, .flea a:focus-visible { border-color: var(--accent); color: var(--accent); }
+/* 欄が狭い時（見出しとボタン 3 つを 1 行に並べるには約 315px 要る。スマホ 375px 以下・PC の取引所のカード）は、見出しを 1 行目に回して
+   ボタン 3 つを次の行に 1 行で並べる（そのままだとボタンが 2 行に割れた）。さらに狭い欄はボタンの左右の余白を詰める（上の .flea a より後ろに置く） */
+@container (max-width: 314px) {
+  .flea .flea-l { flex-basis: 100%; flex-direction: row; justify-content: flex-start; margin-bottom: -3px; }
+  .flea .flea-l small { font-size: 11px; }
+  .flea .flea-l small::before { content: "（"; }
+  .flea .flea-l small::after { content: "）"; }
+}
+@container (max-width: 240px) {
+  .flea a { padding-left: 6px; padding-right: 6px; }
+}
+/* 店別の表: 型番・JAN の行の右に続けて並べる（別の行にすると 1 行が 26px 高くなった。2026-09-29 独立 QA）。
+   入りきらない時だけ次の行へ回る。表では見出しの文字を出さない（何を開くかは title と読み上げの名前にある） */
+.ptable .pname .meta .flea { display: inline-flex; vertical-align: middle; margin: 0 0 0 8px; font-size: 11px; gap: 4px; container-type: normal; }  /* 幅の封じ込めは外す（inline-flex の幅が 0 になる） */
+.ptable .pname .meta .flea .flea-l { display: none; }
+.ptable .pname .meta .flea a { min-height: 22px; padding: 0 7px; }
+/* 指で押す端末（スマホ・タブレット）は少し高く（カードは取引所の見た目の他のボタンと同じ 32px） */
+@media (pointer: coarse) {
+  .flea a { min-height: 32px; }
+  .ptable .pname .meta .flea a { min-height: 28px; }
+}
+
+/* 2026-11-29 売り先計算: 仕入れの割引・ポイント・JAN・一覧へ飛ぶ */
+/* 本人「割引価格、ポイント還元価格、実質価格を出すようにしてほしい」「商品名を押したら、検索結果のところに飛ぶように」「ＪＡＮコードも表示してほしい」。
+   本人は目が悪く、5・6・8 を見間違える: 数字は 15px 以上（主役の実質価格は 20px）・太さは var(--nwb)（見やすい字体 500・前の字体 600。見やすい字体で 600 と書くと 700 で描かれる）・薄い色や不透明度は使わない・押す所は 40px 以上（帯は 48px） */
+/* 在庫の表の商品名（押すと一覧のその商品へ）。名前の字はそのままの色で、押せることは下線で示す */
+.cgo { display: inline; border: 0; background: none; padding: 4px 0; margin: 0; font: inherit; font-weight: 600; color: var(--text); text-align: left; cursor: pointer;
+  text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 4px; overflow-wrap: anywhere; }
+.cgo:hover { color: var(--accent); }
+.cgo:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+/* JAN（箱のバーコードの下の数字と同じ区切り。区切りはすき間なので、選んで写すと数字だけ） */
+.cjan { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-top: 4px; font-weight: 500; }
+.cjan .cjl { font-size: 13px; font-weight: 600; color: var(--muted); }
+.cjan .cjn { font: var(--nwb) calc(15px * var(--nz))/var(--nlh) var(--num); color: var(--text); letter-spacing: .04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cjan .cjn span + span { margin-left: .5em; }
+.cjan .cjm { font-size: calc(14px * var(--nz)); color: var(--text); overflow-wrap: anywhere; }
+/* 仕入れ値の欄の下: 入れた額の読み上げ・桁の確かめ・割引価格 ／ ポイント還元 ／ 実質価格 */
+.cx { max-width: 36em; font-weight: 500; }
+.cread { margin-top: 4px; font: var(--nwb) calc(15px * var(--nz))/var(--nlh) var(--num); color: var(--text); letter-spacing: .02em; }
+.cread .cwarn { display: block; margin-top: 2px; font-size: 14px; color: var(--err); }
+.ccost { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 10px; margin-top: 6px; padding: 8px 10px; background: var(--card2); border: 1px solid var(--line); border-radius: 10px; }
+.ccost .cc { display: inline-flex; flex-direction: column; min-width: 0; }
+.ccost .cc small { font-size: 13px; font-weight: 600; color: var(--muted); }
+.ccost .cc small em { font-style: normal; font-weight: 500; }
+.ccost .cc b { font: var(--nwb) calc(16px * var(--nz))/var(--nlh) var(--num); color: var(--text); letter-spacing: .02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ccost .cc.main b { font-size: calc(20px * var(--nz)); color: var(--text); }   /* 大きさで目立たせる（緑・金は一覧の最高値の色なので使わない） */
+.ccost .csep { color: var(--muted); align-self: center; }
+.ccost.none .cc.main b { color: var(--err-num); }
+.cx .cnote { margin-top: 4px; font-size: 13px; }
+.cstale { margin-top: 6px; padding: 8px 10px; border-left: 4px solid var(--warn); background: var(--warn-bg); color: var(--text); font-size: 14px; font-weight: 600; border-radius: 6px; }
+.cstale.err { border-left-color: var(--err); color: var(--err-num); }
+.cstale .cbtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.cstale .cbtns button { min-height: 40px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; }
+/* 畳んだ「割引・ポイントを入れる」 */
+.cext { margin-top: 6px; }
+.cext summary { cursor: pointer; padding: 8px 0; min-height: 24px; font-size: 14px; font-weight: 600; color: var(--accent); }
+.cext summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.cext .xrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 6px; }
+.cext .xl { min-width: 8.5em; font-size: 14px; font-weight: 600; color: var(--text); }   /* 「割引（1 個）」「ポイント（1 個）」＝1 個あたりと見える見出し */
+.cext .xrow input { width: 7.5em; min-height: 40px; font: var(--nwb) calc(16px * var(--nz))/var(--nlh) var(--num); letter-spacing: .02em; padding: 6px 8px; text-align: right;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--card2); color: var(--text); }
+.cext .xrow input:focus { outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 1px; }
+.cext .xrow input.bad { border-color: var(--err); border-width: 2px; }
+.cext .xseg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.cext .xseg button { min-width: 44px; min-height: 40px; border: 0; background: var(--card); color: var(--text); font-size: 15px; font-weight: 600; cursor: pointer; }
+.cext .xseg button + button { border-left: 1px solid var(--line); }
+.cext .xseg button[aria-pressed="true"] { background: var(--accent); color: var(--card); }
+.cext .xo { font: var(--nwb) calc(16px * var(--nz))/var(--nlh) var(--num); color: var(--text); letter-spacing: .02em; white-space: nowrap; }
+/* 2 個以上の行の合計「× 3 個 ＝ 合計 −¥9,000」（額の下の 1 行。空なら場所を取らない） */
+.cext .xq { flex-basis: 100%; font: var(--nwb) calc(15px * var(--nz))/var(--nlh) var(--num); color: var(--text); letter-spacing: .02em; }
+.cext .xq:empty { display: none; }
+.cext .xerr { margin: 4px 0 0; font-size: 14px; font-weight: 600; }
+.xnote { margin: 10px 0 0; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }   /* 割引・ポイントの入れ方。在庫の表の下に 1 回だけ（2026-11-29 本人。前は商品ごと・13px は前と同じ） */
+/* 一覧の、売り先計算から開いた商品の印（太い枠と地の色。検索・絞り込みを変えるか、戻るまで残す） */
+.prod.golit { outline: 4px solid var(--accent); outline-offset: 2px; background: linear-gradient(var(--accent-soft), var(--accent-soft)) var(--card); }
+.ptable tr.golit > td { box-shadow: inset 0 4px 0 var(--accent), inset 0 -4px 0 var(--accent); }
+.ptable tr.golit > td:first-child { box-shadow: inset 4px 0 0 var(--accent), inset 0 4px 0 var(--accent), inset 0 -4px 0 var(--accent); }
+.ptable tr.golit > td.pname, .ptable tr.golit > td.acts, .ptable tr.golit > td.topv { background: linear-gradient(var(--accent-soft), var(--accent-soft)) var(--card); }
+.golit { scroll-margin: 8px 0 calc(var(--gobar, 0px) + 8px); }   /* 下の帯（--gobar）に隠れない所へ動かす（app.js の goScroll） */
+/* 画面の下の帯「〇〇 を表示中 ［← 売り先計算に戻る］［×］」（売り先計算の窓より下・知らせより下） */
+.gobar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); background: #0b1220; color: #fff; border-top: 3px solid var(--accent); box-shadow: 0 -8px 24px rgba(0, 0, 0, .25); }
+.gobar .gomsg { flex: 1 1 240px; min-width: 0; font-size: 15px; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
+.gobar .gonm { font-weight: 600; }
+.gobar button { min-height: 48px; padding: 8px 14px; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; }
+.gobar .goback { background: #fff; color: #0b1220; border: 2px solid #fff; }
+.gobar .gounhide { background: none; color: #fff; border: 2px solid #fff; }
+.gobar .goclose { width: 48px; padding: 0; background: none; color: #fff; border: 2px solid #94a3b8; font-size: 20px; }
+.gobar button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+body.gobaron { padding-bottom: calc(var(--gobar, 120px) + 12px); }
+body.gobaron .toast { bottom: calc(var(--gobar, 120px) + 12px); }
+@media (max-width: 599px) {
+  .gobar .gomsg { flex-basis: 100%; }
+  .gobar .goback { flex: 1 1 auto; }
+  .cext .xl { flex-basis: 100%; }   /* スマホは見出しを欄の上の 1 行に（欄・円と %・額を 1 行に並べる） */
+}
+/* 在庫の表のスマホの 2 段目（個数・最高値・🗑）は、入りきらない時に折り返す（2026-11-29 総チェックの別の目）。
+   格子（auto minmax(0, 1fr) auto）のままだと、320px の特大で 7 桁の最高値（¥4,375,000）の最後の桁が 🗑 の下に 17〜23px 隠れた（8 桁は 28px）。
+   折り返しの並びでは、額の欄は字の幅より狭くならない（min-width: auto）ので、入りきらなければ 🗑 が次の行の右へ回る。額は切らず、小さくもしない。
+   個数の − ＋ と 🗑 は指で押す大きさ 44px（前は 28px。🗑 は右の端のまま＝＋ の隣に来ないので、押し違えて消さない） */
+@media (max-width: 999px) {
+  table.inv.items tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+  table.inv.items td:first-child { flex: 0 0 100%; min-width: 0; }
+  table.inv.items td.qty { flex: none; }
+  table.inv.items td.num { flex: 1 0 auto; }
+  table.inv.items td:last-child { flex: none; margin-left: auto; }
+  table.inv.items .qty button, table.inv.items button.rm { width: 44px; height: 44px; font-size: 18px; vertical-align: middle; }
+  table.inv.items .qty input { min-height: 44px; box-sizing: border-box; vertical-align: middle; }
+}
+/* PC の幅でも売り先計算の箱の中身が狭い時（620px 未満＝画面 1000〜1077px。箱の幅は min(780px, 62vw)）は、在庫の表をスマホと同じ 2 段にする
+   （2026-11-29 総チェックの別の目）。表の形のままだと、数字「特大」で表の一番狭い幅が 586px（8 桁の最高値・仕入れ値の欄 8em・個数・🗑）になり、
+   1000〜1020px で箱の中身（572〜584px）より広く、箱が横にずれた（大きく 543px・標準 499px は入る）。2 段の並べ方は、今ある行の @media (max-width: 999px) の
+   在庫の表と、上の折り返しの並びと同じ（画面の幅でなく箱の幅で決めるので、ここに全部書く） */
+#cartPanel { container: cartpanel / inline-size; }
+@container cartpanel (max-width: 619.98px) {
+  table.inv.items thead { display: none; }
+  table.inv.items, table.inv.items tbody { display: block; }
+  table.inv.items td.num .muted { white-space: normal; overflow-wrap: anywhere; }
+  table.inv.items tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; border-bottom: 1px solid var(--line); padding: 8px 10px; }
+  table.inv.items td { border: 0; padding: 0; }
+  table.inv.items td:first-child { flex: 0 0 100%; min-width: 0; margin-bottom: 4px; font-weight: 600; }
+  table.inv.items td.qty { flex: none; }
+  table.inv.items td.num { flex: 1 0 auto; text-align: right; }
+  table.inv.items td:last-child { flex: none; margin-left: auto; }
+  table.inv.items .qty button, table.inv.items button.rm { width: 44px; height: 44px; font-size: 18px; vertical-align: middle; }
+  table.inv.items .qty input { min-height: 44px; box-sizing: border-box; vertical-align: middle; }
+}
